@@ -1362,23 +1362,24 @@
   ========================================================= */
   async function loadPrayerTimes() {
     try {
-      const res = await fetch('https://api.waktusolat.app/v2/solat/SGR03');
+      // API waktu solat sendiri (takwim Mufti Selangor, Daerah Kuala Langat)
+      const res = await fetch('https://apiwaktusolatsgr03.vercel.app/api/waktu-solat?today');
       if (!res.ok) throw new Error('fetch failed');
       const json = await res.json();
-      const today = new Date();
-      const todayData = (json.prayers || []).find(p => p.day === today.getDate());
+      const todayData = json.times;
       if (!todayData) throw new Error('No data for today');
 
-      const tsToTime = (ts) => { const d = new Date(ts * 1000); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+      // "HH:MM" -> epoch saat hari ini (supaya logik "seterusnya" kekal sama)
+      const toTs = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return Math.floor(d.getTime() / 1000); };
 
       const prayers = [
-        { name: 'Subuh', ts: todayData.fajr, enName: 'Fajr', arName: 'الفجر' },
-        { name: 'Syuruk', ts: todayData.syuruk, enName: 'Sunrise', arName: 'الشروق' },
-        { name: 'Zohor', ts: todayData.dhuhr, enName: 'Dhuhr', arName: 'الظهر' },
-        { name: 'Asar', ts: todayData.asr, enName: 'Asr', arName: 'العصر' },
-        { name: 'Maghrib', ts: todayData.maghrib, enName: 'Maghrib', arName: 'المغرب' },
-        { name: 'Isyak', ts: todayData.isha, enName: 'Isha', arName: 'العشاء' }
-      ].map(p => ({ ...p, time: tsToTime(p.ts) }));
+        { name: 'Subuh', time: todayData.subuh, enName: 'Fajr', arName: 'الفجر' },
+        { name: 'Syuruk', time: todayData.syuruk, enName: 'Sunrise', arName: 'الشروق' },
+        { name: 'Zohor', time: todayData.zohor, enName: 'Dhuhr', arName: 'الظهر' },
+        { name: 'Asar', time: todayData.asar, enName: 'Asr', arName: 'العصر' },
+        { name: 'Maghrib', time: todayData.maghrib, enName: 'Maghrib', arName: 'المغرب' },
+        { name: 'Isyak', time: todayData.isyak, enName: 'Isha', arName: 'العشاء' }
+      ].map(p => ({ ...p, ts: toTs(p.time) }));
 
       const nowTs = Math.floor(Date.now() / 1000);
       const next = prayers.find(p => p.ts > nowTs) || prayers[0];
